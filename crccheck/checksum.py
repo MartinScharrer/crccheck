@@ -40,6 +40,15 @@ class ChecksumBase(CrccheckBase):
     def __init__(self, initvalue=0, byteorder='big'):
         super(ChecksumBase, self).__init__(initvalue)
         self._byteorder = byteorder
+        self._partial = (0, 0)
+
+    def reset(self, value=None):
+        """ Reset instance.
+
+            See :meth:`CrccheckBase.reset`. Bytes of an incomplete word are dropped as well.
+        """
+        self._partial = (0, 0)
+        return super(ChecksumBase, self).reset(value)
 
     @classmethod
     def mask(cls):
@@ -68,8 +77,8 @@ class ChecksumBase(CrccheckBase):
             Returns:
                 self
         """
-        dataword = 0
-        n = 0
+        # Continue with the incomplete word of the previous call
+        dataword, n = self._partial
         bigendian = (self._byteorder == 'big')
         width = self._width
         mask = self._mask
@@ -85,6 +94,7 @@ class ChecksumBase(CrccheckBase):
                 dataword = 0
                 n = 0
         self._value = value
+        self._partial = (dataword, n)
         return self
 
     @classmethod
@@ -158,8 +168,8 @@ class ChecksumXorBase(ChecksumBase):
             Returns:
                 self
         """
-        dataword = 0
-        n = 0
+        # Continue with the incomplete word of the previous call
+        dataword, n = self._partial
         bigendian = (self._byteorder == 'big')
         width = self._width
         mask = self._mask
@@ -175,6 +185,7 @@ class ChecksumXorBase(ChecksumBase):
                 dataword = 0
                 n = 0
         self._value = value
+        self._partial = (dataword, n)
         return self
 
 

@@ -125,3 +125,20 @@ class TestChecksum(TestCase):
                     self.assertEqual(clsorinst.check_result(), clsorinst._check_result)
                     self.assertEqual(clsorinst.check_result(byteorder='big'), clsorinst._check_result)
                     self.assertEqual(clsorinst.check_result(byteorder='little'), clsorinst._check_result_littleendian)
+
+    def test_process_in_parts(self):
+        """Test that the result does not depend on how the data is split into process() calls."""
+        data = randbytes(64)
+        for cls in ALLCHECKSUMCLASSES:
+            for byteorder in ('big', 'little'):
+                expected = cls.calc(data, byteorder=byteorder)
+                for split in range(9):
+                    with self.subTest(cls=cls, byteorder=byteorder, split=split):
+                        inst = cls(byteorder=byteorder)
+                        inst.process(data[:split]).process(data[split:])
+                        self.assertEqual(inst.final(), expected)
+
+    def test_reset_drops_partial_word(self):
+        """Test that bytes of an incomplete word are dropped by reset()."""
+        inst = checksum.Checksum16().process(b'\x01').reset()
+        self.assertEqual(inst.process(b'\x02\x03').final(), 0x0203)
